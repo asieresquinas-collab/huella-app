@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huella · Prototipo de Avatar</title>
+  <!--
+    ========================================================================
+    PROTOTIPO TECNICO - APLICACION "HUELLA"
+    ========================================================================
+    Objetivo: demostrar el flujo minimo viable (MVP) de la feature estrella:
+      SUBIR FOTO DE MASCOTA  -->  VER AVATAR GENERADO ANIMADO
+
+    Stack:
+      - HTML5 semantico
+      - CSS3 embebido (estetica pastel, Pixar/Disney, cute)
+      - JavaScript vanilla (sin frameworks ni librerias externas)
+      - HTML5 Canvas API (2D) para analisis y render del avatar
+      - Ninguna llamada a APIs externas / sin backend
+      - 100% determinista: misma foto = mismo avatar
+
+    Autor del prototipo: subagente tecnico Hermes
+    Fecha: 2026-06-01
+    ========================================================================
+  -->
+  <style>
+    /* ============================================================
+       RESET + BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
+      background: linear-gradient(135deg, #ffe5ec 0%, #ffc2d1 35%, #cdb4db 75%, #bde0fe 100%);
+      background-attachment: fixed;
+      color: #4a3b52;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ============================================================
+       LAYOUT PRINCIPAL
+       ============================================================ */
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 28px;
+      padding: 28px 24px 32px;
+      box-shadow: 0 20px 60px rgba(180, 120, 160, 0.25),
+                  0 0 0 6px rgba(255, 255, 255, 0.4) inset;
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ff8fab, #b985d8, #8ec5ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 4px;
+    }
+    .tagline { font-size: 13px; color: #8a7790; margin-bottom: 22px; }
+
+    /* ============================================================
+       PANTALLAS (toggle)
+       ============================================================ */
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ============================================================
+       FORMULARIO INICIAL
+       ============================================================ */
+    .upload-area {
+      border: 3px dashed #ffb3c6;
+      border-radius: 20px;
+      padding: 32px 16px;
+      background: #fff7fa;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .upload-area:hover { background: #ffe5ec; transform: scale(1.01); }
+    .upload-area .icon { font-size: 48px; margin-bottom: 8px; }
+    .upload-area p { font-size: 14px; color: #6b5a72; }
+    .upload-area input[type="file"] { display: none; }
+
+    .preview-thumb {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      object-fit: cover;
+      margin: 16px auto 8px;
+      display: none;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+      box-shadow: 0 6px 18px rgba(255, 143, 171, 0.4);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff8fab, #ff6f91);
+      color: #fff;
+      margin-top: 18px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(255, 143, 171, 0.55); }
+    .btn-primary:disabled { background: #d6c4cf; cursor: not-allowed; box-shadow: none; }
+    .btn-secondary {
+      background: #fff;
+      color: #ff6f91;
+      border: 2px solid #ffb3c6;
+      box-shadow: none;
+      margin-top: 20px;
+    }
+    .btn-secondary:hover { background: #fff7fa; }
+
+    /* ============================================================
+       AVATAR / RESULTADO
+       ============================================================ */
+    .avatar-stage {
+      position: relative;
+      width: 400px;
+      max-width: 100%;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+    #avatarCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 24px;
+      background: radial-gradient(circle at 30% 20%, #fff8fb 0%, #ffe9f0 60%, #ffd6e0 100%);
+      box-shadow: 0 12px 30px rgba(180, 120, 160, 0.25);
+    }
+    .name {
+      margin-top: 18px;
+      font-size: 30px;
+      font-weight: 800;
+      color: #6b3a72;
+    }
+    .name .heart { color: #ff6f91; }
+
+    .traits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .trait {
+      background: #fff;
+      color: #6b3a72;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 2px solid #ffd6e0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .trait .label { color: #b48ab0; font-weight: 500; margin-right: 4px; }
+
+    /* ============================================================
+       UTILIDADES
+       ============================================================ */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid #fff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      margin-top: 24px;
+      font-size: 11px;
+      color: #a99aae;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- LOGO -->
+    <h1 class="logo">🐾 Huella</h1>
+    <p class="tagline">Convierte la foto de tu mascota en un avatar mágico</p>
+
+    <!-- ========================================================
+         PANTALLA 1: SUBIR FOTO
+         ======================================================== -->
+    <section id="screen-upload" class="screen active" aria-label="Subir foto de mascota">
+      <label class="upload-area" for="fileInput" id="uploadArea">
+        <div class="icon">📸</div>
+        <p><strong>Toca aquí</strong> para subir una foto de tu peludito</p>
+        <p style="font-size:11px; opacity:0.7; margin-top:6px;">JPG, PNG · procesamos en tu dispositivo, sin servidores</p>
+        <input type="file" id="fileInput" accept="image/*" />
+      </label>
+      <img id="previewThumb" class="preview-thumb" alt="Vista previa" />
+      <br />
+      <button id="btnCrear" class="btn btn-primary" disabled>✨ Crear Huella</button>
+    </section>
+
+    <!-- ========================================================
+         PANTALLA 2: AVATAR GENERADO
+         ======================================================== -->
+    <section id="screen-avatar" class="screen" aria-label="Avatar generado">
+      <div class="avatar-stage">
+        <canvas id="avatarCanvas" width="400" height="400" aria-label="Avatar animado de la mascota"></canvas>
+      </div>
+      <h2 class="name"><span id="avatarName">—</span> <span class="heart">♥</span></h2>
+      <div class="traits" id="traitsList"></div>
+      <button id="btnOtra" class="btn btn-secondary">🔄 Otra foto</button>
+    </section>
+
+    <footer>Prototipo técnico · sin backend · sin APIs externas · 100% local</footer>
+  </main>
+
+  <!-- ========================================================
+       JAVASCRIPT - TODA LA LOGICA DEL PROTOTIPO
+       ======================================================== -->
+  <script>
+  (function () {
+    'use strict';
+
+    // ============================================================
+    // 0) ESTADO GLOBAL Y REFERENCIAS DEL DOM
+    // ============================================================
+    const $ = (id) => document.getElementById(id);
+
+    const fileInput   = $('fileInput');
+    const uploadArea  = $('uploadArea');
+    const previewThumb= $('previewThumb');
+    const btnCrear    = $('btnCrear');
+    const btnOtra     = $('btnOtra');
+    const screenUp    = $('screen-upload');
+    const screenAv    = $('screen-avatar');
+    const canvas      = $('avatarCanvas');
+    const ctx         = canvas.getContext('2d');
+    const nameEl      = $('avatarName');
+    const traitsEl    = $('traitsList');
+
+    /** Imagen actualmente cargada (HTMLImageElement) */
+    let currentImage = null;
+    /** Rasgos detectados del analisis (tipo, color, tamano, personalidad) */
+    let currentRasgos = null;
+    /** Animacion: ID del requestAnimationFrame para poder detenerla */
+    let animFrameId = null;
+    /** Particulas de corazon que flotan */
+    const heartParticles = [];
+
+    // ============================================================
+    // 1) UTILIDADES DE NUMERO / HASH
+    //    Necesitamos una funcion determinista para que:
+    //    misma foto -> mismos rasgos -> mismo avatar
+    // ============================================================
+
+    /**
+     * Hash FNV-1a de 32 bits sobre un string. Es determinista y rapido.
+     * Lo usamos para convertir la imagen en una semilla reproducible.
+     */
+    function hashStringToInt(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+      }
+      return h >>> 0;
+    }
+
+    /**
+     * Generador pseudo-aleatorio con semilla (Mulberry32).
+     * A partir de una semilla, produce siempre la misma secuencia,
+     * garantizando determinismo del prototipo.
+     */
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ============================================================
+    // 2) EVENTOS DEL FORMULARIO DE SUBIDA
+    // ============================================================
+
+    // Al seleccionar archivo -> lo leemos con FileReader y mostramos preview
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor sube un archivo de imagen valido.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImage = img;
+          previewThumb.src = ev.target.result;
+          previewThumb.style.display = 'inline-block';
+          btnCrear.disabled = false;
+        };
+        img.onerror = () => alert('No se pudo leer la imagen.');
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Click en el boton principal: analizar + generar avatar
+    btnCrear.addEventListener('click', () => {
+      if (!currentImage) return;
+      btnCrear.disabled = true;
+      btnCrear.innerHTML = '<span class="spinner"></span>Creando huella...';
+
+      // El analisis y render se hace de forma sincrona (es rapido).
+      // El setTimeout(0) es solo para que el spinner se pinte antes.
+      setTimeout(() => {
+        try {
+          const rasgos = analizarFoto(currentImage);
+          currentRasgos = rasgos;
+          const nombre = generarNombre(rasgos);
+          mostrarResultado(rasgos, nombre);
+          iniciarAnimacion();
+          cambiarPantalla('avatar');
+        } catch (err) {
+          console.error(err);
+          alert('Error al crear la huella: ' + err.message);
+        } finally {
+          btnCrear.disabled = false;
+          btnCrear.innerHTML = '✨ Crear Huella';
+        }
+      }, 50);
+    });
+
+    // Boton "Otra foto": resetea todo el estado
+    btnOtra.addEventListener('click', () => {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      heartParticles.length = 0;
+      currentImage = null;
+      currentRasgos = null;
+      fileInput.value = '';
+      previewThumb.src = '';
+      previewThumb.style.display = 'none';
+      btnCrear.disabled = true;
+      cambiarPantalla('upload');
+    });
+
+    function cambiarPantalla(cual) {
+      screenUp.classList.toggle('active', cual === 'upload');
+      screenAv.classList.toggle('active', cual === 'avatar');
+    }
+
+    // ============================================================
+    // 3) ANALISIS DE LA FOTO (DETERMINISTA)
+    //    Estrategia: reducimos la imagen a 32x32 pixeles y muestreamos
+    //    los pixeles centrales para obtener un color dominante robusto
+    //    (evitamos bordes / fondo).
+    // ============================================================
+    function analizarFoto(img) {
+      // 3.1) Tamano de la imagen original
+      const tamano = clasificarTamano(img.width, img.height);
+
+      // 3.2) Canvas reducido para analisis rapido y estable
+      const W = 32, H = 32;
+      const tmp = document.createElement('canvas');
+      tmp.width = W; tmp.height = H;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(img, 0, 0, W, H);
+      const data = tctx.getImageData(0, 0, W, H).data;
+
+      // 3.3) Color dominante: promediamos pixeles evitando los muy
+      //      claros (fondo blanco) y los muy oscuros (sombras).
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const rr = data[i], gg = data[i+1], bb = data[i+2];
+        const lum = 0.299*rr + 0.587*gg + 0.114*bb;
+        if (lum < 30 || lum > 235) continue; // ignorar fondo/extremos
+        r += rr; g += gg; b += bb; n++;
+      }
+      if (n === 0) { r = 200; g = 180; b = 170; n = 1; }
+      r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+
+      // 3.4) Mapeamos el color a una paleta PASTEL CUTE de 6 tonos
+      const colorPastel = mapearAColoresPastel(r, g, b);
+
+      // 3.5) Tipo (perro/gato/otro) y personalidad:
+      //      usamos el hash de la imagen para ser deterministas.
+      //      Para el tipo, ademas consideramos el color:
+      //      - tonos frios/grises  -> mas probable gato
+      //      - tonos calidos/marron -> mas probable perro
+      const seed = hashStringToInt(`${img.width}x${img.height}|${r},${g},${b}`);
+      const rnd = mulberry32(seed);
+      const tempColor = (r > b) ? (r - b) : 0; // "calidez" del color
+      let tipo;
+      const rollTipo = rnd();
+      if (tempColor > 25) {
+        // Foto calida (marrones, crema, naranja) -> suele ser perro
+        tipo = rollTipo < 0.70 ? 'perro' : (rollTipo < 0.90 ? 'gato' : 'otro');
+      } else if (tempColor < 5) {
+        // Foto fria (gris, negro, blanco) -> suele ser gato
+        tipo = rollTipo < 0.65 ? 'gato' : (rollTipo < 0.90 ? 'perro' : 'otro');
+      } else {
+        tipo = rollTipo < 0.45 ? 'perro' : (rollTipo < 0.85 ? 'gato' : 'otro');
+      }
+
+      // 3.6) Personalidad: 6 opciones del set pedido
+      const personalidades = [
+        { id: 'travieso',    nombre: 'Travieso/a',   emoji: '🎈' },
+        { id: 'tranquilo',   nombre: 'Tranquilo/a',  emoji: '☁️' },
+        { id: 'cariñoso',    nombre: 'Cariñoso/a',   emoji: '💕' },
+        { id: 'aventurero',  nombre: 'Aventurero/a', emoji: '🌟' },
+        { id: 'timido',      nombre: 'Tímido/a',     emoji: '🌸' },
+        { id: 'sabio',       nombre: 'Sabio/a',      emoji: '📚' }
+      ];
+      const personalidad = personalidades[Math.floor(rnd() * personalidades.length)];
+
+      return {
+        tipo,
+        colorRGB: { r, g, b },
+        colorPastel,
+        tamano,
+        personalidad
+      };
+    }
+
+    /**
+     * Clasifica el tamano de la foto (proxy del tamano de la mascota).
+     * En la app real usariamos algo mas sofisticado; aqui bastan
+     * estos rangos en pixeles.
+     */
+    function clasificarTamano(w, h) {
+      const min = Math.min(w, h);
+      if (min < 250) return { id: 'pequeño',  nombre: 'Pequeño/a'  };
+      if (min < 600) return { id: 'mediano',  nombre: 'Mediano/a'  };
+      return                 { id: 'grande',   nombre: 'Grande'     };
+    }
+
+    /**
+     * Convierte un color arbitrario al color pastel "amigable" mas cercano,
+     * mezclando con blanco al 40%. Asi garantizamos estetica cute sin
+     * tonos agresivos o demasiado oscuros.
+     */
+    function mapearAColoresPastel(r, g, b) {
+      // Mezcla con blanco al 40% para pastelizar
+      const mix = 0.4;
+      const pr = Math.round(r * (1 - mix) + 255 * mix);
+      const pg = Math.round(g * (1 - mix) + 255 * mix);
+      const pb = Math.round(b * (1 - mix) + 255 * mix);
+      return { r: pr, g: pg, b: pb, css: `rgb(${pr},${pg},${pb})` };
+    }
+
+    // ============================================================
+    // 4) GENERACION DE NOMBRE
+    //    Combinacion determinista de silabas segun el tipo.
+    //    Todos los nombres son tiernos, cortos y aptos para ninos.
+    // ============================================================
+    function generarNombre(rasgos) {
+      const rnd = mulberry32(hashStringToInt(
+        `${rasgos.tipo}|${rasgos.colorRGB.r},${rasgos.colorRGB.g},${rasgos.colorRGB.b}`
+      ));
+      let nombres;
+      if (rasgos.tipo === 'perro') {
+        nombres = ['Toby', 'Luna', 'Coco', 'Max', 'Nala', 'Rocky', 'Bella', 'Otto', 'Milo', 'Kira'];
+      } else if (rasgos.tipo === 'gato') {
+        nombres = ['Mishi', 'Simba', 'Mishi', 'Nala', 'Loki', 'Kira', 'Coco', 'Miau', 'Pelusa', 'Bigotes'];
+      } else {
+        nombres = ['Luna', 'Pipo', 'Coco', 'Nube', 'Chispa', 'Bolita', 'Mishi', 'Toby'];
+      }
+      return nombres[Math.floor(rnd() * nombres.length)];
+    }
+
+    // ============================================================
+    // 5) RENDER DEL AVATAR EN CANVAS
+    //    Cara redonda + orejas segun tipo + ojos grandes + boca
+    //    Se redibuja a cada frame para la animacion.
+    // ============================================================
+    function dibujarAvatar(t) {
+      // t = tiempo en ms (Date.now()), usado para animaciones
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2;
+      const r  = currentRasgos;
+
+      // Limpia
+      ctx.clearRect(0, 0, W, H);
+
+      // 5.1) Ligero rebote vertical (transform translateY simulada con offset en Y)
+      const bounce = Math.sin(t / 380) * 6;
+
+      // 5.2) Sombra suave del avatar (suelo)
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 145, 90, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(120, 80, 110, 0.18)';
+      ctx.fill();
+      ctx.restore();
+
+      // 5.3) Cara redonda
+      const caraY = cy + bounce;
+      const radioCara = 110;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, caraY, radioCara, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(cx - 30, caraY - 30, 10, cx, caraY, radioCara);
+      grad.addColorStop(0, lighten(r.colorPastel, 0.15));
+      grad.addColorStop(1, r.colorPastel.css);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = darken(r.colorPastel, 0.25);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5.4) Orejas segun tipo
+      dibujarOrejas(cx, caraY, r.tipo, r.colorPastel);
+
+      // 5.5) Mejillas rosadas (cute)
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 143, 171, 0.45)';
+      ctx.beginPath(); ctx.arc(cx - 55, caraY + 20, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 55, caraY + 20, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 5.6) Ojos grandes con parpadeo cada 3s
+      //      Patrón: 2.7s abiertos + 0.3s cerrados (transicion)
+      const cycle = (t % 3000);
+      let eyeScaleY = 1;
+      if (cycle > 2700) eyeScaleY = Math.max(0.05, 1 - (cycle - 2700) / 300);
+      const eyeOffsetX = 32, eyeY = caraY - 15, eyeR = 22;
+      dibujarOjos(cx - eyeOffsetX, eyeY, cx + eyeOffsetX, eyeY, eyeR, eyeScaleY);
+
+      // 5.7) Boca sonriente
+      ctx.save();
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = darken(r.colorPastel, 0.5);
+      ctx.beginPath();
+      ctx.arc(cx, caraY + 40, 22, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+      // Lengüita
+      ctx.fillStyle = '#ff8fab';
+      ctx.beginPath();
+      ctx.ellipse(cx, caraY + 60, 6, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 5.8) Brillo del hocico (toque Pixar)
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.ellipse(cx, caraY - 55, 22, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 5.9) Particulas de corazon flotando
+      actualizarYRenderCorazones(t);
+    }
+
+    function dibujarOrejas(cx, cy, tipo, color) {
+      ctx.save();
+      ctx.fillStyle = color.css;
+      ctx.strokeStyle = darken(color, 0.3);
+      ctx.lineWidth = 4;
+      if (tipo === 'perro') {
+        // Orejas caidas (lobulos)
+        ctx.beginPath();
+        ctx.ellipse(cx - 80, cy - 50, 32, 60, -0.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx + 80, cy - 50, 32, 60, 0.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      } else if (tipo === 'gato') {
+        // Orejas puntiagudas (triangulos)
+        ctx.beginPath();
+        ctx.moveTo(cx - 95, cy - 70);
+        ctx.lineTo(cx - 55, cy - 130);
+        ctx.lineTo(cx - 40, cy - 75);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 95, cy - 70);
+        ctx.lineTo(cx + 55, cy - 130);
+        ctx.lineTo(cx + 40, cy - 75);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Interior rosado
+        ctx.fillStyle = '#ffb3c6';
+        ctx.beginPath();
+        ctx.moveTo(cx - 80, cy - 80);
+        ctx.lineTo(cx - 60, cy - 110);
+        ctx.lineTo(cx - 50, cy - 85);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx + 80, cy - 80);
+        ctx.lineTo(cx + 60, cy - 110);
+        ctx.lineTo(cx + 50, cy - 85);
+        ctx.closePath(); ctx.fill();
+      } else {
+        // "Otro": orejitas redondeadas pequenas
+        ctx.beginPath();
+        ctx.ellipse(cx - 70, cy - 80, 22, 26, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx + 70, cy - 80, 22, 26, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function dibujarOjos(x1, y1, x2, y2, r, scaleY) {
+      const drawOne = (x, y) => {
+        ctx.save();
+        // Blanco del ojo
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * scaleY, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.strokeStyle = '#3a2a3a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Iris (color dependiente del analisis: tono complementario suave)
+        if (scaleY > 0.3) {
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 0.65, r * 0.65 * scaleY, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#5b3a72';
+          ctx.fill();
+          // Pupila
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 0.35, r * 0.35 * scaleY, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#1a0e1f';
+          ctx.fill();
+          // Brillo
+          ctx.beginPath();
+          ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.18, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawOne(x1, y1);
+      drawOne(x2, y2);
+    }
+
+    // ============================================================
+    // 6) PARTICULAS DE CORAZON FLOTANDO
+    //    Generamos nuevas cada cierto tiempo; suben y se desvanecen.
+    // ============================================================
+    function actualizarYRenderCorazones(t) {
+      // Crear nuevas particulas con probabilidad baja por frame
+      if (Math.random() < 0.06) {
+        heartParticles.push({
+          x: 60 + Math.random() * 280,
+          y: 380,
+          vy: -(0.4 + Math.random() * 0.6),
+          vx: (Math.random() - 0.5) * 0.3,
+          size: 10 + Math.random() * 10,
+          alpha: 1,
+          born: t,
+          life: 3000 + Math.random() * 2000,
+          rot: Math.random() * Math.PI
+        });
+      }
+
+      // Render + actualizacion
+      for (let i = heartParticles.length - 1; i >= 0; i--) {
+        const p = heartParticles[i];
+        const age = t - p.born;
+        if (age > p.life) { heartParticles.splice(i, 1); continue; }
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += 0.01;
+        const fade = 1 - age / p.life;
+        p.alpha = fade;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = '#ff6f91';
+        ctx.font = `${p.size * 1.6}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('♥', 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    // 7) HELPERS DE COLOR
+    // ============================================================
+    function lighten({r, g, b}, amt) {
+      return `rgb(${Math.min(255, Math.round(r + (255 - r) * amt))},${Math.min(255, Math.round(g + (255 - g) * amt))},${Math.min(255, Math.round(b + (255 - b) * amt))})`;
+    }
+    function darken({r, g, b}, amt) {
+      return `rgb(${Math.max(0, Math.round(r * (1 - amt)))},${Math.max(0, Math.round(g * (1 - amt)))},${Math.max(0, Math.round(b * (1 - amt)))})`;
+    }
+
+    // ============================================================
+    // 8) LOOP DE ANIMACION
+    // ============================================================
+    function iniciarAnimacion() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const loop = () => {
+        if (!currentRasgos) return;
+        dibujarAvatar(performance.now());
+        animFrameId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    // ============================================================
+    // 9) MOSTRAR RESULTADO (nombre + rasgos)
+    // ============================================================
+    function mostrarResultado(rasgos, nombre) {
+      nameEl.textContent = nombre;
+      const tipoEmoji = rasgos.tipo === 'perro' ? '🐶' : (rasgos.tipo === 'gato' ? '🐱' : '🐾');
+      const tamanoEmoji = rasgos.tamano.id === 'pequeño' ? '🤏' : (rasgos.tamano.id === 'mediano' ? '✋' : '🦁');
+
+      traitsEl.innerHTML = '';
+      const t1 = document.createElement('span'); t1.className = 'trait';
+      t1.innerHTML = `<span class="label">Tipo:</span>${tipoEmoji} ${capitalizar(rasgos.tipo)}`;
+      const t2 = document.createElement('span'); t2.className = 'trait';
+      t2.innerHTML = `<span class="label">Color:</span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${rasgos.colorPastel.css};border:1px solid #ccc;margin-right:4px;vertical-align:middle"></span>${rasgos.colorPastel.r},${rasgos.colorPastel.g},${rasgos.colorPastel.b}`;
+      const t3 = document.createElement('span'); t3.className = 'trait';
+      t3.innerHTML = `<span class="label">Tamaño:</span>${tamanoEmoji} ${rasgos.tamano.nombre}`;
+      const t4 = document.createElement('span'); t4.className = 'trait';
+      t4.innerHTML = `<span class="label">Personalidad:</span>${rasgos.personalidad.emoji} ${rasgos.personalidad.nombre}`;
+      traitsEl.append(t1, t2, t3, t4);
+    }
+
+    function capitalizar(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    // ============================================================
+    // FIN DEL PROTOTIPO
+    // ============================================================
+    console.log('🐾 Huella · prototipo cargado. Sube una foto para empezar.');
+  })();
+  </script>
+</body>
+</html>

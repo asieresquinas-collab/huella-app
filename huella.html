@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huella 🌈</title>
+<style>
+  :root{
+    --rosa:#ffd6e7; --amarillo:#fff3b0; --celeste:#c1e3ff;
+    --lila:#e0c3fc; --menta:#b8f2e6; --texto:#444; --bg:#fffbf7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Comic Sans MS','Segoe UI Rounded','Quicksand',system-ui,sans-serif;
+    color:var(--texto);
+    background:linear-gradient(135deg,var(--rosa) 0%,#fff 40%,var(--celeste) 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ====== SIDEBAR ====== */
+  .sidebar{
+    position:fixed;top:0;left:0;width:220px;height:100vh;
+    background:rgba(255,255,255,0.75);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    padding:24px 16px;display:flex;flex-direction:column;gap:10px;
+    box-shadow:2px 0 12px rgba(0,0,0,0.06);z-index:50;
+  }
+  .sidebar h2{
+    text-align:center;margin-bottom:18px;font-size:30px;
+    background:linear-gradient(135deg,var(--rosa),var(--lila),var(--celeste));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .nav-btn{
+    padding:12px 16px;border:none;border-radius:999px;background:#fff;cursor:pointer;
+    font-family:inherit;font-size:15px;color:var(--texto);text-align:left;
+    transition:transform .2s,background .2s,color .2s;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+  }
+  .nav-btn:hover{transform:translateY(-2px);background:var(--menta)}
+  .nav-btn.active{background:linear-gradient(135deg,var(--lila),var(--celeste));color:#fff;font-weight:bold}
+
+  /* ====== MAIN ====== */
+  .main{margin-left:220px;padding:28px 36px 80px;min-height:100vh}
+  .section{display:none;animation:fadeIn .35s ease}
+  .section.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ====== BOTTOM BAR ====== */
+  .bottom-bar{
+    display:none;position:fixed;bottom:0;left:0;right:0;
+    background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);
+    padding:8px 6px;gap:4px;z-index:100;
+    box-shadow:0 -2px 12px rgba(0,0,0,0.08);
+    border-top-left-radius:18px;border-top-right-radius:18px;
+  }
+  .bottom-bar .nav-btn{flex:1;text-align:center;font-size:11px;padding:8px 4px}
+
+  @media (max-width:768px){
+    .sidebar{display:none}
+    .bottom-bar{display:flex}
+    .main{margin-left:0;padding:18px 14px 90px}
+    .hero h1{font-size:64px !important}
+    .features{grid-template-columns:1fr !important}
+    .stats{grid-template-columns:1fr !important}
+    .actions{grid-template-columns:repeat(2,1fr) !important}
+  }
+
+  /* ====== INICIO ====== */
+  .hero{text-align:center;padding:36px 16px 24px}
+  .hero h1{
+    font-size:110px;line-height:1;margin-bottom:10px;font-weight:bold;
+    background:linear-gradient(135deg,var(--rosa),var(--lila),var(--celeste),var(--menta));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:-2px;
+  }
+  .hero p{font-size:22px;margin-bottom:22px;opacity:.85}
+  .btn-primary{
+    padding:14px 30px;border:none;border-radius:999px;
+    background:linear-gradient(135deg,var(--lila),var(--celeste));
+    color:#fff;font-size:16px;font-family:inherit;cursor:pointer;font-weight:bold;
+    box-shadow:0 6px 16px rgba(0,0,0,0.1);transition:transform .2s;
+  }
+  .btn-primary:hover{transform:translateY(-3px) scale(1.03)}
+  .btn-primary:active{transform:scale(.97)}
+  .btn-secondary{
+    padding:10px 20px;border:none;border-radius:999px;background:#fff;color:var(--texto);
+    font-family:inherit;font-size:14px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);transition:.2s;
+  }
+  .btn-secondary:hover{background:var(--amarillo);transform:translateY(-2px)}
+  .btn-danger{
+    padding:10px 18px;border:none;border-radius:999px;background:#ffb3b3;color:#fff;
+    font-family:inherit;font-size:13px;cursor:pointer;transition:.2s;
+  }
+  .btn-danger:hover{background:#ff8b8b}
+
+  .features{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:780px;margin:36px auto;
+  }
+  .feature-card{
+    background:#fff;border-radius:16px;padding:22px;text-align:center;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);transition:transform .2s;
+  }
+  .feature-card:hover{transform:translateY(-4px) rotate(-1deg)}
+  .feature-icon{
+    width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    margin:0 auto 12px;
+  }
+
+  .pricing{
+    text-align:center;padding:30px;background:#fff;border-radius:16px;max-width:380px;margin:36px auto;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+  }
+  .pricing .price{font-size:60px;font-weight:bold;background:linear-gradient(135deg,var(--lila),var(--celeste));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .badge{display:inline-block;background:var(--amarillo);padding:5px 14px;border-radius:999px;font-size:13px;margin-top:8px;font-weight:bold}
+
+  .email-form{
+    max-width:500px;margin:36px auto;background:#fff;padding:28px;border-radius:16px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);text-align:center;
+  }
+  .email-form h3{margin-bottom:12px}
+  .email-form input[type=email]{
+    width:65%;padding:11px 14px;border:2px solid var(--rosa);border-radius:999px;
+    font-family:inherit;font-size:14px;outline:none;transition:.2s;
+  }
+  .email-form input[type=email]:focus{border-color:var(--lila)}
+  .email-form button{margin-top:12px}
+  .form-msg{margin-top:12px;font-weight:bold;min-height:22px}
+  .form-msg.ok{color:#5fbf5f}
+  .form-msg.err{color:#e07a7a}
+
+  footer{text-align:center;padding:24px 12px;color:var(--texto);opacity:.7;font-size:13px}
+
+  /* ====== CASA ====== */
+  .casa-wrap{max-width:760px;margin:0 auto}
+  .create-pet{
+    background:#fff;padding:30px;border-radius:16px;max-width:420px;margin:60px auto;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);text-align:center;
+  }
+  .create-pet h2{margin-bottom:14px;background:linear-gradient(135deg,var(--lila),var(--celeste));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .create-pet input{
+    width:100%;padding:12px;border:2px solid var(--rosa);border-radius:999px;
+    font-family:inherit;font-size:15px;outline:none;margin-bottom:14px;
+  }
+  .create-pet input:focus{border-color:var(--lila)}
+  .pet-info{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:14px 18px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin-bottom:14px}
+  .pet-info .name{font-size:22px;font-weight:bold;background:linear-gradient(135deg,var(--lila),var(--celeste));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .pet-info .lvl{background:var(--amarillo);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:bold}
+  .canvas-wrap{text-align:center;background:#fff;padding:14px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin-bottom:18px}
+  #petCanvas{border-radius:12px;background:linear-gradient(180deg,#fff 0%,var(--menta) 100%);display:block;margin:0 auto;max-width:100%;height:auto}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:#fff;padding:12px 14px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+  .stat-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;font-weight:bold}
+  .stat-bar{height:10px;background:#eee;border-radius:999px;overflow:hidden}
+  .stat-bar-fill{height:100%;transition:width .4s,background .4s;border-radius:999px}
+  .bar-green{background:linear-gradient(90deg,#8ed081,#a8e098)}
+  .bar-yellow{background:linear-gradient(90deg,#ffd57e,#ffe1a3)}
+  .bar-red{background:linear-gradient(90deg,#ff8b8b,#ffa8a8)}
+
+  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .action-btn{
+    padding:14px 8px;border:none;border-radius:16px;background:#fff;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:bold;color:var(--texto);
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);transition:.2s;
+  }
+  .action-btn:hover{transform:translateY(-3px)}
+  .action-btn:nth-child(1):hover{background:var(--rosa)}
+  .action-btn:nth-child(2):hover{background:var(--amarillo)}
+  .action-btn:nth-child(3):hover{background:var(--lila);color:#fff}
+  .action-btn:nth-child(4):hover{background:var(--celeste)}
+  .action-btn .emoji{font-size:24px;display:block;margin-bottom:4px}
+
+  .speech{
+    position:fixed;top:35%;left:50%;transform:translate(-50%,-50%) scale(.7);
+    background:#fff;padding:18px 28px;border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.18);font-size:24px;font-weight:bold;
+    pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:200;
+  }
+  .speech.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* ====== TRIAGE ====== */
+  .triage-wrap{max-width:680px;margin:0 auto}
+  .triage-card{background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin-bottom:18px}
+  .triage-card h2{margin-bottom:6px}
+  .triage-card p{opacity:.8;margin-bottom:14px}
+  .triage-result{padding:18px;border-radius:16px;margin-top:14px;display:none;font-size:15px;line-height:1.5}
+  .triage-result.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .triage-verde{background:#d4f5d4;border-left:6px solid #5fbf5f}
+  .triage-amarillo{background:#fff3b0;border-left:6px solid #d4a72c}
+  .triage-rojo{background:#ffd6d6;border-left:6px solid #d44b4b}
+  .triage-result h3{margin-bottom:8px;font-size:18px}
+  .file-name{font-size:13px;opacity:.7;margin-top:6px}
+
+  .loader{display:none;text-align:center;padding:24px}
+  .loader.show{display:block}
+  .spinner{
+    width:44px;height:44px;border:4px solid var(--rosa);border-top-color:var(--lila);
+    border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .historial{margin-top:18px}
+  .historial h3{margin-bottom:10px}
+  .historial-item{
+    background:#fff;padding:12px 14px;border-radius:12px;margin-bottom:8px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.05);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;
+  }
+  .historial-item .meta{opacity:.7;font-size:12px}
+  .empty{opacity:.6;font-style:italic;padding:10px}
+
+  /* ====== ENCUESTA ====== */
+  .encuesta-wrap{max-width:680px;margin:0 auto}
+  .question{background:#fff;padding:20px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+  .question h3{margin-bottom:12px;font-size:16px}
+  .question label{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;transition:.2s}
+  .question label:hover{color:var(--lila)}
+  .question input[type=text],.question input[type=email]{
+    width:100%;padding:10px 12px;border:2px solid var(--rosa);border-radius:12px;
+    font-family:inherit;font-size:14px;outline:none;margin-top:8px;transition:.2s;
+  }
+  .question input[type=text]:focus,.question input[type=email]:focus{border-color:var(--lila)}
+  .otro-input{display:none;margin-top:8px}
+  .otro-input.show{display:block}
+  .submit-row{text-align:center;margin-top:18px}
+  .thanks{background:#d4f5d4;color:#2d7a2d;padding:18px;border-radius:16px;text-align:center;font-weight:bold;display:none;margin-bottom:14px}
+  .thanks.show{display:block}
+  .checkbox-group{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  @media (max-width:480px){.checkbox-group{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,1fr)!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ SIDEBAR ============ -->
+<nav class="sidebar" aria-label="Navegación principal">
+  <h2>🌈 Huella</h2>
+  <button class="nav-btn" data-section="inicio">🏠 Inicio</button>
+  <button class="nav-btn" data-section="casa">🐾 Casa</button>
+  <button class="nav-btn" data-section="triage">🩺 Triage</button>
+  <button class="nav-btn" data-section="encuesta">📋 Encuesta</button>
+</nav>
+
+<!-- ============ BOTTOM BAR ============ -->
+<nav class="bottom-bar" aria-label="Navegación móvil">
+  <button class="nav-btn" data-section="inicio">🏠<br>Inicio</button>
+  <button class="nav-btn" data-section="casa">🐾<br>Casa</button>
+  <button class="nav-btn" data-section="triage">🩺<br>Triage</button>
+  <button class="nav-btn" data-section="encuesta">📋<br>Encuesta</button>
+</nav>
+
+<!-- ============ MAIN ============ -->
+<main class="main">
+
+  <!-- ====== INICIO ====== -->
+  <section id="sec-inicio" class="section">
+    <div class="hero">
+      <h1>Huella</h1>
+      <p>Tu mascota vive aquí 🌈</p>
+      <button class="btn-primary" id="btnBeta">Únete a la Beta</button>
+    </div>
+
+    <div class="features">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--rosa)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        </div>
+        <h3>Casa Virtual</h3>
+        <p>Cuida de tu mascota día a día con un Tamagotchi personal.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--celeste)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>
+        </div>
+        <h3>Triage IA</h3>
+        <p>Sube una foto y obtén una primera evaluación al instante.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--amarillo)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3v1h6v-1c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+        </div>
+        <h3>Consejos</h3>
+        <p>Tips diarios personalizados según raza, edad y energía.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--lila)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9 12 2"/></svg>
+        </div>
+        <h3>Legado</h3>
+        <p>Guarda recuerdos y anécdotas para siempre. Su huella, tu historia.</p>
+      </div>
+    </div>
+
+    <div class="pricing">
+      <h3>Plan Huella</h3>
+      <div class="price">1€<span style="font-size:24px;opacity:.7">/mes</span></div>
+      <div class="badge">🎁 Primer mes gratis</div>
+      <p style="margin-top:14px;opacity:.7;font-size:14px">Cancela cuando quieras. Sin permanencia.</p>
+    </div>
+
+    <form class="email-form" id="beta-form" onsubmit="return submitEarlyAccess(event)">
+      <h3>¿Quieres acceso anticipado?</h3>
+      <p style="opacity:.7;margin-bottom:14px;font-size:14px">Déjanos tu email y te avisamos.</p>
+      <input type="email" id="earlyEmail" placeholder="tu@email.com" required>
+      <br>
+      <button type="submit" class="btn-primary">Apúntate</button>
+      <div class="form-msg" id="earlyMsg"></div>
+    </form>
+
+    <footer>© 2026 Huella</footer>
+  </section>
+
+  <!-- ====== CASA ====== -->
+  <section id="sec-casa" class="section">
+    <div class="casa-wrap">
+      <h2 style="text-align:center;margin-bottom:16px;background:linear-gradient(135deg,var(--lila),var(--celeste));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:32px">🐾 Casa Virtual</h2>
+
+      <!-- crear mascota -->
+      <div id="createPetBox" class="create-pet" style="display:none">
+        <h2>Adopta a tu mascota</h2>
+        <p style="margin-bottom:14px;opacity:.7">Ponle un nombre y empezamos</p>
+        <input type="text" id="petNameInput" maxlength="20" placeholder="Nombre de tu mascota">
+        <button class="btn-primary" onclick="crearMascota()">Crear</button>
+      </div>
+
+      <!-- mascota existente -->
+      <div id="petBox" style="display:none">
+        <div class="pet-info">
+          <span>Hola, <span class="name" id="petNameLabel">—</span></span>
+          <span class="lvl" id="petLvl">Nivel 0</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="petCanvas" width="400" height="400"></canvas>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label"><span>🍖 Hambre</span><span id="vHambre">70</span></div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="bHambre"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><span>⚡ Energía</span><span id="vEnergia">55</span></div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="bEnergia"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><span>😊 Felicidad</span><span id="vFelicidad">85</span></div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="bFelicidad"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><span>🛁 Higiene</span><span id="vHigiene">40</span></div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="bHigiene"></div></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="action-btn" onclick="accion('comer')"><span class="emoji">🍖</span>Comer</button>
+          <button class="action-btn" onclick="accion('jugar')"><span class="emoji">⚽</span>Jugar</button>
+          <button class="action-btn" onclick="accion('dormir')"><span class="emoji">😴</span>Dormir</button>
+          <button class="action-btn" onclick="accion('cepillar')"><span class="emoji">🛁</span>Cepillar</button>
+        </div>
+        <div style="text-align:center;margin-top:14px">
+          <button class="btn-secondary" onclick="mostrarMiMascota()">⭐ Mi mascota</button>
+        </div>
+      </div>
+    </div>
+    <div class="speech" id="speech"></div>
+  </section>
+
+  <!-- ====== TRIAGE ====== -->
+  <section id="sec-triage" class="section">
+    <div class="triage-wrap">
+      <div class="triage-card">
+        <h2 style="background:linear-gradient(135deg,var(--celeste),var(--lila));-webkit-background-clip:text;background-clip:text;color:transparent">🩺 ¿Qué le pasa a tu mascota?</h2>
+        <p>Sube una foto de la zona afectada y nuestra IA la evaluará.</p>
+        <input type="file" id="triageFile" accept="image/*">
+        <div class="file-name" id="triageFileName"></div>
+        <button class="btn-primary" style="margin-top:12px" onclick="analizarTriage()">Analizar</button>
+
+        <div class="loader" id="triageLoader">
+          <div class="spinner"></div>
+          <p style="margin-top:6px;opacity:.7">Analizando imagen…</p>
+        </div>
+        <div class="triage-result" id="triageResult"></div>
+      </div>
+
+      <div class="triage-card historial">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>📜 Historial de triages</h3>
+          <button class="btn-danger" onclick="borrarHistorial()">Borrar historial</button>
+        </div>
+        <div id="historialList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== ENCUESTA ====== -->
+  <section id="sec-encuesta" class="section">
+    <div class="encuesta-wrap">
+      <h2 style="text-align:center;margin-bottom:18px;background:linear-gradient(135deg,var(--lila),var(--celeste));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:30px">📋 Tu opinión importa</h2>
+
+      <div class="thanks" id="encuestaThanks">🎉 ¡Gracias por tu tiempo! Tus respuestas nos ayudan mucho.</div>
+
+      <form id="encuestaForm" onsubmit="return enviarEncuesta(event)">
+
+        <div class="question">
+          <h3>1️⃣ ¿Qué mascota tienes?</h3>
+          <label><input type="radio" name="mascota" value="perro"> 🐶 Perro</label>
+          <label><input type="radio" name="mascota" value="gato"> 🐱 Gato</label>
+          <label><input type="radio" name="mascota" value="otro" onchange="toggleOtro(this)"> 🐾 Otro</label>
+          <div class="otro-input" id="otroInput">
+            <input type="text" name="mascota_otro" placeholder="¿Cuál? (conejo, pájaro, hurón…)">
+          </div>
+        </div>
+
+        <div class="question">
+          <h3>2️⃣ ¿Pagarías 1€/mes por cuidado con IA?</h3>
+          <label><input type="radio" name="pago" value="si"> ✅ Sí, sin dudar</label>
+          <label><input type="radio" name="pago" value="no"> ❌ No</label>
+          <label><input type="radio" name="pago" value="quiza"> 🤔 Quizá</label>
+        </div>
+
+        <div class="question">
+          <h3>3️⃣ ¿Qué feature te interesa más? (elige varias)</h3>
+          <div class="checkbox-group">
+            <label><input type="checkbox" name="feature" value="casa"> 🏠 Casa</label>
+            <label><input type="checkbox" name="feature" value="triage"> 🩺 Triage</label>
+            <label><input type="checkbox" name="feature" value="comunidad"> 👥 Comunidad</label>
+            <label><input type="checkbox" name="feature" value="legado"> ⭐ Legado</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <h3>4️⃣ ¿Cada cuánto usarías la app?</h3>
+          <label><input type="radio" name="freq" value="diario"> 📅 A diario</label>
+          <label><input type="radio" name="freq" value="2-3"> 🗓 2-3 veces por semana</label>
+          <label><input type="radio" name="freq" value="semanal"> 📆 Semanal</label>
+          <label><input type="radio" name="freq" value="nunca"> 💤 Casi nunca</label>
+        </div>
+
+        <div class="question">
+          <h3>5️⃣ ¿Tu email para invitarte a la beta?</h3>
+          <input type="email" name="email" placeholder="tu@email.com" required>
+        </div>
+
+        <div class="submit-row">
+          <button type="submit" class="btn-primary">Enviar respuestas</button>
+        </div>
+      </form>
+
+      <div id="descargaBox" style="text-align:center;display:none;margin-top:14px">
+        <button class="btn-secondary" onclick="descargarEncuesta()">⬇️ Descargar respuestas (.json)</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ====================================================
+   NAVEGACIÓN
+==================================================== */
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const sec = document.getElementById('sec-'+name);
+  if(sec) sec.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    if(b.dataset.section===name) b.classList.add('active');
+  });
+  try{ localStorage.setItem('huella_seccion', name); }catch(e){}
+  // re-render canvas al cambiar a casa
+  if(name==='casa' && petState.created) initCanvas();
+  // refrescar historial al entrar en triage
+  if(name==='triage') renderHistorial();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> showSection(btn.dataset.section));
+});
+// arranque: leer sección guardada
+(function(){
+  let saved = 'inicio';
+  try{ saved = localStorage.getItem('huella_seccion') || 'inicio'; }catch(e){}
+  showSection(saved);
+})();
+
+/* ====================================================
+   INICIO — early access
+==================================================== */
+function submitEarlyAccess(ev){
+  ev.preventDefault();
+  const email = document.getElementById('earlyEmail').value.trim();
+  const msg = document.getElementById('earlyMsg');
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!re.test(email)){
+    msg.className='form-msg err';
+    msg.textContent='⚠️ Email no válido';
+    return false;
+  }
+  try{ localStorage.setItem('huella_early_access', email); }catch(e){}
+  msg.className='form-msg ok';
+  msg.textContent='🎉 ¡Gracias! Te avisaremos pronto.';
+  document.getElementById('earlyEmail').value='';
+  return false;
+}
+document.getElementById('btnBeta').addEventListener('click', ()=>{
+  document.getElementById('beta-form').scrollIntoView({behavior:'smooth'});
+});
+
+/* ====================================================
+   CASA — Tamagotchi
+==================================================== */
+const petState = {
+  created:false,
+  name:'',
+  stats:{hambre:70, energia:55, felicidad:85, higiene:40},
+  color:'#ffd6e7',
+  earType:0, // 0 perro, 1 gato, 2 otro
+  createdAt:Date.now(),
+  rafId:null
+};
+
+function loadPet(){
+  try{
+    const raw = localStorage.getItem('huella_mascota');
+    if(raw){
+      const data = JSON.parse(raw);
+      petState.created = true;
+      petState.name = data.name;
+      petState.stats = data.stats || petState.stats;
+      petState.color = data.color || pickPastel();
+      petState.earType = data.earType!==undefined ? data.earType : Math.floor(Math.random()*3);
+      petState.createdAt = data.createdAt || Date.now();
+    }
+  }catch(e){}
+  renderPetUI();
+}
+
+function savePet(){
+  try{ localStorage.setItem('huella_mascota', JSON.stringify(petState)); }catch(e){}
+}
+
+function pickPastel(){
+  const pal=['#ffd6e7','#fff3b0','#c1e3ff','#e0c3fc','#b8f2e6','#ffdac1','#d4f5d4'];
+  return pal[Math.floor(Math.random()*pal.length)];
+}
+
+function crearMascota(){
+  const input = document.getElementById('petNameInput');
+  const name = (input.value||'').trim();
+  if(!name){ input.focus(); return; }
+  petState.created = true;
+  petState.name = name;
+  petState.stats = {hambre:70, energia:55, felicidad:85, higiene:40};
+  petState.color = pickPastel();
+  petState.earType = Math.floor(Math.random()*3);
+  petState.createdAt = Date.now();
+  savePet();
+  renderPetUI();
+  initCanvas();
+}
+
+function renderPetUI(){
+  if(petState.created){
+    document.getElementById('createPetBox').style.display='none';
+    document.getElementById('petBox').style.display='block';
+    document.getElementById('petNameLabel').textContent = petState.name;
+    updateBars();
+    updateLevel();
+  }else{
+    document.getElementById('createPetBox').style.display='block';
+    document.getElementById('petBox').style.display='none';
+  }
+}
+
+function clamp(v){return Math.max(0,Math.min(100,v))}
+
+function updateBars(){
+  const s = petState.stats;
+  const map = [
+    ['Hambre', s.hambre, 'bHambre','vHambre'],
+    ['Energia', s.energia, 'bEnergia','vEnergia'],
+    ['Felicidad', s.felicidad, 'bFelicidad','vFelicidad'],
+    ['Higiene', s.higiene, 'bHigiene','vHigiene']
+  ];
+  map.forEach(([n,v,bid,vid])=>{
+    const bar = document.getElementById(bid);
+    const val = document.getElementById(vid);
+    if(!bar) return;
+    bar.style.width = v+'%';
+    bar.className = 'stat-bar-fill '+(v>50?'bar-green':v>=20?'bar-yellow':'bar-red');
+    val.textContent = Math.round(v);
+  });
+}
+
+function updateLevel(){
+  const lvl = Math.floor(petState.stats.felicidad/10);
+  document.getElementById('petLvl').textContent = 'Nivel '+lvl;
+}
+
+// acciones
+function accion(tipo){
+  if(!petState.created) return;
+  const s = petState.stats;
+  const speech = document.getElementById('speech');
+  let msg='', bg='';
+  if(tipo==='comer'){
+    s.hambre = clamp(s.hambre+20); s.energia = clamp(s.energia-5);
+    msg='¡Yummy! 🍖'; bg='#ffd6e7';
+  }else if(tipo==='jugar'){
+    s.felicidad = clamp(s.felicidad+25); s.energia = clamp(s.energia-15);
+    msg='¡Qué divertido! ⚽'; bg='#fff3b0';
+  }else if(tipo==='dormir'){
+    s.energia = clamp(s.energia+30);
+    msg='ZzZ... 😴'; bg='#e0c3fc';
+  }else if(tipo==='cepillar'){
+    s.higiene = clamp(s.higiene+20);
+    msg='¡Brillando! ✨'; bg='#c1e3ff';
+  }
+  speech.textContent = msg;
+  speech.style.background = bg;
+  speech.classList.add('show');
+  setTimeout(()=>speech.classList.remove('show'), 1400);
+  updateBars(); updateLevel(); savePet();
+  petAnimBounce = 1.0; // pequeño rebote extra
+}
+
+function mostrarMiMascota(){
+  if(!petState.created) return;
+  const lvl = Math.floor(petState.stats.felicidad/10);
+  alert(`🐾 ${petState.name}\n⭐ Nivel: ${lvl}\n\nHambre: ${Math.round(petState.stats.hambre)}\nEnergía: ${Math.round(petState.stats.energia)}\nFelicidad: ${Math.round(petState.stats.felicidad)}\nHigiene: ${Math.round(petState.stats.higiene)}`);
+}
+
+// decremento automático cada 10s
+setInterval(()=>{
+  if(!petState.created) return;
+  if(document.hidden) return; // pausa si la pestaña no está activa
+  const s = petState.stats;
+  s.hambre = clamp(s.hambre-1);
+  s.energia = clamp(s.energia-1);
+  s.felicidad = clamp(s.felicidad-1);
+  s.higiene = clamp(s.higiene-1);
+  updateBars(); updateLevel(); savePet();
+}, 10000);
+
+/* ===== Canvas de la mascota ===== */
+let canvas, ctx;
+let particles = [];
+let lastBlink = 0;
+let blinkUntil = 0;
+let petAnimBounce = 0;
+
+function initCanvas(){
+  if(!petState.created) return;
+  canvas = document.getElementById('petCanvas');
+  if(!canvas) return;
+  ctx = canvas.getContext('2d');
+  // spawnea partículas iniciales
+  if(particles.length===0){
+    for(let i=0;i<6;i++) particles.push(spawnHeart(true));
+  }
+  if(petState.rafId) cancelAnimationFrame(petState.rafId);
+  lastBlink = performance.now();
+  loop();
+}
+
+function spawnHeart(initial){
+  return {
+    x: 120+Math.random()*160,
+    y: initial? 100+Math.random()*200 : 380,
+    vy: -(0.4+Math.random()*0.6),
+    vx: (Math.random()-0.5)*0.4,
+    size: 8+Math.random()*8,
+    alpha: 0.6+Math.random()*0.4,
+    hue: ['#ff8b8b','#ffb3d9','#ffd57e','#b8f2e6'][Math.floor(Math.random()*4)]
+  };
+}
+
+function drawHeart(x,y,s,c){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(s/30, s/30);
+  ctx.fillStyle = c;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0,8);
+  ctx.bezierCurveTo(-15,-8,-15,-22,0,-12);
+  ctx.bezierCurveTo(15,-22,15,-8,0,8);
+  ctx.fill();
+  ctx.restore();
+}
+
+function loop(){
+  if(!ctx) return;
+  const t = performance.now();
+  // clear
+  ctx.clearRect(0,0,400,400);
+  // fondo suave
+  const grad = ctx.createRadialGradient(200,200,30,200,200,260);
+  grad.addColorStop(0,'rgba(255,255,255,0.6)');
+  grad.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,400,400);
+
+  // rebote vertical
+  const baseY = 210;
+  const bounceY = Math.sin(t/450)*6 + petAnimBounce*15;
+  if(petAnimBounce>0) petAnimBounce = Math.max(0, petAnimBounce-0.04);
+  const cy = baseY + bounceY;
+
+  // parpadeo
+  if(t - lastBlink > 3000){
+    blinkUntil = t + 150;
+    lastBlink = t;
+  }
+  const blinking = t < blinkUntil;
+
+  // orejas según tipo
+  ctx.fillStyle = petState.color;
+  ctx.strokeStyle = '#c89bb0';
+  ctx.lineWidth = 3;
+  if(petState.earType===0){ // perro (caídas)
+    ctx.beginPath(); ctx.ellipse(130,120,22,38,-0.4,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(270,120,22,38,0.4,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }else if(petState.earType===1){ // gato (puntiagudas)
+    ctx.beginPath(); ctx.moveTo(120,140); ctx.lineTo(140,75); ctx.lineTo(165,130); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(280,140); ctx.lineTo(260,75); ctx.lineTo(235,130); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // interior rosa
+    ctx.fillStyle='#ffb6c1';
+    ctx.beginPath(); ctx.moveTo(132,128); ctx.lineTo(141,95); ctx.lineTo(153,125); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(268,128); ctx.lineTo(259,95); ctx.lineTo(247,125); ctx.closePath(); ctx.fill();
+  }else{ // otro (redondas pequeñas)
+    ctx.beginPath(); ctx.arc(135,105,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(265,105,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+
+  // cara
+  ctx.fillStyle = petState.color;
+  ctx.strokeStyle = '#c89bb0';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(200,cy,90,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // mejillas
+  ctx.fillStyle = 'rgba(255,150,180,0.5)';
+  ctx.beginPath(); ctx.arc(150,cy+25,14,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(250,cy+25,14,0,Math.PI*2); ctx.fill();
+
+  // ojos
+  if(!blinking){
+    ctx.fillStyle = '#222';
+    ctx.beginPath(); ctx.ellipse(170,cy-10,11,15,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(230,cy-10,11,15,0,0,Math.PI*2); ctx.fill();
+    // brillo
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(174,cy-15,4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(234,cy-15,4,0,Math.PI*2); ctx.fill();
+  }else{
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(158,cy-8); ctx.quadraticCurveTo(170,cy-2,182,cy-8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(218,cy-8); ctx.quadraticCurveTo(230,cy-2,242,cy-8); ctx.stroke();
+  }
+
+  // boca sonriente
+  ctx.strokeStyle = '#a14d6a';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(200,cy+18);
+  ctx.quadraticCurveTo(188,cy+34,178,cy+24);
+  ctx.moveTo(200,cy+18);
+  ctx.quadraticCurveTo(212,cy+34,222,cy+24);
+  ctx.stroke();
+
+  // naricita
+  ctx.fillStyle = '#a14d6a';
+  ctx.beginPath(); ctx.arc(200,cy+5,4,0,Math.PI*2); ctx.fill();
+
+  // partículas corazón
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.alpha -= 0.003;
+    if(p.y < -10 || p.alpha<=0){
+      particles[i] = spawnHeart(false);
+    }else{
+      ctx.globalAlpha = p.alpha;
+      drawHeart(p.x,p.y,p.size,p.hue);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // nombre flotante
+  ctx.fillStyle = '#444';
+  ctx.font = 'bold 16px "Comic Sans MS", system-ui';
+  ctx.textAlign='center';
+  ctx.fillText(petState.name, 200, 360);
+
+  petState.rafId = requestAnimationFrame(loop);
+}
+
+// iniciar canvas si ya hay mascota
+if(petState.created) initCanvas();
+
+/* ====================================================
+   TRIAGE
+==================================================== */
+const TIPS = ['Mantén la zona limpia y seca','Evita que se lama la herida','Ofrece agua fresca y observa su ánimo','Aplica compresas frías 10 min','Revisa si hay cambios en apetito'];
+const CLINICAS = ['Hospital Veterinario 24h — C/ Mayor 12 · 912 345 678','Clínica VetNocturna — Av. Luna 45 · 915 222 111','Urgencias Mascotas — Ronda Sur 8 · 913 900 500'];
+
+document.getElementById('triageFile').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  document.getElementById('triageFileName').textContent = f ? ('📎 '+f.name) : '';
+});
+
+function analizarTriage(){
+  const f = document.getElementById('triageFile').files[0];
+  if(!f){
+    alert('Por favor sube una imagen primero 🐾');
+    return;
+  }
+  const loader = document.getElementById('triageLoader');
+  const res = document.getElementById('triageResult');
+  loader.classList.add('show');
+  res.classList.remove('show');
+  setTimeout(()=>{
+    loader.classList.remove('show');
+    const r = Math.random();
+    let cls, titulo, texto;
+    if(r < 0.4){
+      cls='triage-verde'; titulo='🟢 Verde — Sin urgencia';
+      texto='No parece urgente. Vigila 24-48h. Si persiste, consulta al veterinario.';
+    }else if(r < 0.8){
+      cls='triage-amarillo'; titulo='🟡 Amarillo — Atención recomendada';
+      const t = TIPS[Math.floor(Math.random()*TIPS.length)];
+      texto='Recomendable cita esta semana. Mientras tanto: '+t;
+    }else{
+      cls='triage-rojo'; titulo='🔴 Rojo — Urgente';
+      texto='URGENTE. Lleva al veterinario YA. Clínicas 24h en tu zona:\n• '+CLINICAS.join('\n• ');
+    }
+    res.className = 'triage-result show '+cls;
+    res.innerHTML = '<h3>'+titulo+'</h3><p style="white-space:pre-line">'+texto+'</p>';
+    // guardar historial
+    try{
+      const h = JSON.parse(localStorage.getItem('huella_triage_historial')||'[]');
+      h.unshift({fecha:new Date().toISOString(),titulo,texto});
+      localStorage.setItem('huella_triage_historial', JSON.stringify(h));
+    }catch(e){}
+    renderHistorial();
+  }, 2000);
+}
+
+function renderHistorial(){
+  const box = document.getElementById('historialList');
+  if(!box) return;
+  let h=[];
+  try{ h = JSON.parse(localStorage.getItem('huella_triage_historial')||'[]'); }catch(e){}
+  if(!h.length){
+    box.innerHTML = '<div class="empty">Aún no hay análisis. ¡Sube una foto!</div>';
+    return;
+  }
+  box.innerHTML = h.map(item=>{
+    const d = new Date(item.fecha);
+    const txt = item.texto.length>90 ? item.texto.slice(0,90)+'…' : item.texto;
+    return '<div class="historial-item"><div><strong>'+escapeHtml(item.titulo)+'</strong><div class="meta">'+escapeHtml(txt)+'</div></div><div class="meta">'+d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+'</div></div>';
+  }).join('');
+}
+
+function borrarHistorial(){
+  if(!confirm('¿Borrar todo el historial de triages?')) return;
+  localStorage.removeItem('huella_triage_historial');
+  renderHistorial();
+}
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ====================================================
+   ENCUESTA
+==================================================== */
+let lastEncuesta = null;
+
+function toggleOtro(radio){
+  document.getElementById('otroInput').classList.toggle('show', radio.checked);
+}
+
+function enviarEncuesta(ev){
+  ev.preventDefault();
+  const form = document.getElementById('encuestaForm');
+  const fd = new FormData(form);
+  let mascota = fd.get('mascota')||'';
+  if(mascota==='otro') mascota = (fd.get('mascota_otro')||'').trim() || 'otro';
+  const pago = fd.get('pago')||'';
+  const freq = fd.get('freq')||'';
+  const email = fd.get('email')||'';
+  const features = fd.getAll('feature');
+  if(!mascota || !pago || !freq || !email){
+    alert('Por favor responde todas las preguntas 🙂');
+    return false;
+  }
+  const data = {mascota, pago, freq, email, features, fecha:new Date().toISOString()};
+  lastEncuesta = data;
+  try{ localStorage.setItem('huella_encuesta', JSON.stringify(data)); }catch(e){}
+  document.getElementById('encuestaThanks').classList.add('show');
+  document.getElementById('descargaBox').style.display='block';
+  form.reset();
+  document.getElementById('otroInput').classList.remove('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+  return false;
+}
+
+function descargarEncuesta(){
+  if(!lastEncuesta) return;
+  const blob = new Blob([JSON.stringify(lastEncuesta,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'huella_encuesta_'+(lastEncuesta.email||'user')+'.json';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ====================================================
+   ARRANQUE FINAL
+==================================================== */
+loadPet();
+if(petState.created) initCanvas();
+renderHistorial();
+</script>
+</body>
+</html>
